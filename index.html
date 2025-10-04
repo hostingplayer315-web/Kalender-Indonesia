@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kalender Indonesia Lengkap</title>
+
+<!-- Bootstrap 5.3.3 CDN -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script> 
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Scheherazade+New&display=swap" rel="stylesheet">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{
+    font-family: 'Poppins', sans-serif; 
+    padding:16px; 
+    background:#f7f7f7;
+  }
+  .year-calendar{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr); /* 3 kolom per baris */
+    gap:16px;
+    max-width:1400px;
+    margin:auto;
+  }
+  .month-box{
+    background:#fff;
+    border-radius:8px;
+    box-shadow:0 2px 6px rgba(0,0,0,.1);
+    padding:8px;
+  }
+  .month-header{
+    font-weight:bold;
+    font-size:14px;
+    text-align:center;
+    margin-bottom:6px;
+    background:#003399;
+    color:#fff;
+    padding:4px;
+    border-radius:6px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:2px;
+  }
+  .cell{
+    padding:4px;
+    border:1px solid #ddd;
+    min-height:60px;
+    font-size:11px;
+    border-radius:3px;
+    position:relative;
+  }
+  .cell strong{
+    font-size:13px;
+  }
+  .muted{
+    color:#666;
+    font-size:10px;
+  }
+  .holiday{
+    background:#ffe6e6 !important;
+    color:#cc0000;
+    font-weight:bold;
+  }
+  .sunday{
+    background:#fce4ec !important;
+    color:#c2185b;
+    font-weight:bold;
+  }
+  .cuti{
+    background:#fff7e6 !important;
+    color:#b36b00;
+    font-weight:bold;
+  }
+  .today{
+    border:2px solid #007bff;
+  }
+  .controls{
+    text-align:center;
+    margin-bottom:16px;
+  }
+  .controls input{
+    width:80px;
+    text-align:center;
+  }
+
+  .date-wrap {
+    position: relative;
+    display: inline-block;
+  }
+
+  .arabic-num {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    font-size: 9px;
+    color: #444;
+    font-family: 'Scheherazade New', serif;
+  }
+</style>
+</head>
+<body>
+  <div class="controls">
+    <button id="prevYear" class="btn btn-danger">&lt; Tahun</button>
+    <input id="year" type="number" />
+    <button id="nextYear" class="btn btn-success">Tahun &gt;</button>
+
+    <button class="btn btn-success" id="saveImage">Simpan sebagai Gambar</button>
+  </div>
+  <div class="year-calendar" id="yearCalendar"></div>
+
+<script>
+// ------------------------------
+// Data Bulan Indonesia
+// ------------------------------
+const monthsID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+// ------------------------------
+// Patch Manual SKB 2025
+// ------------------------------
+const patch2025 = {
+  "2025-01-01": {name: "Tahun Baru Masehi", holiday:true},
+  "2025-01-27": {name: "Isra’ Mi’raj Nabi Muhammad SAW", holiday:true},
+  "2025-01-28": {name: "Cuti Bersama Imlek", is_cuti:true},
+  "2025-01-29": {name: "Tahun Baru Imlek 2576 Kongzili", holiday:true},
+  "2025-03-28": {name: "Cuti Bersama Nyepi", is_cuti:true},
+  "2025-03-29": {name: "Hari Suci Nyepi (Tahun Baru Saka)", holiday:true},
+  "2025-03-31": {name: "Idul Fitri 1446 H", holiday:true},
+  "2025-04-01": {name: "Idul Fitri 1446 H", holiday:true},
+  "2025-04-02": {name: "Cuti Bersama Idul Fitri", is_cuti:true},
+  "2025-04-03": {name: "Cuti Bersama Idul Fitri", is_cuti:true},
+  "2025-04-04": {name: "Cuti Bersama Idul Fitri", is_cuti:true},
+  "2025-04-07": {name: "Cuti Bersama Idul Fitri", is_cuti:true},
+  "2025-04-18": {name: "Wafat Isa Almasih", holiday:true},
+  "2025-04-20": {name: "Paskah", holiday:true},
+  "2025-05-01": {name: "Hari Buruh Internasional", holiday:true},
+  "2025-05-12": {name: "Hari Raya Waisak 2569 BE", holiday:true},
+  "2025-05-13": {name: "Cuti Bersama Waisak", is_cuti:true},
+  "2025-05-29": {name: "Kenaikan Isa Almasih", holiday:true},
+  "2025-05-30": {name: "Cuti Bersama Kenaikan Isa", is_cuti:true},
+  "2025-06-01": {name: "Hari Lahir Pancasila", holiday:true},
+  "2025-06-06": {name: "Idul Adha 1446 H", holiday:true},
+  "2025-06-09": {name: "Cuti Bersama Idul Adha", is_cuti:true},
+  "2025-06-27": {name: "1 Muharram 1447 H", holiday:true},
+  "2025-08-17": {name: "Hari Proklamasi Kemerdekaan RI", holiday:true},
+  "2025-09-05": {name: "Maulid Nabi Muhammad SAW", holiday:true},
+  "2025-12-25": {name: "Hari Raya Natal", holiday:true},
+  "2025-12-26": {name: "Cuti Bersama Natal", is_cuti:true},
+};
+
+// ------------------------------
+// Pasaran Jawa
+// ------------------------------
+const pasaran = ['Legi','Pahing','Pon','Wage','Kliwon'];
+const refDate = new Date(2025,0,1); // 1 Jan 2025 = Pon
+const refIndex = 2; 
+function pasaranForDate(d){
+  const diff = Math.floor((d - refDate)/(24*60*60*1000));
+  const idx = ((diff + refIndex) % 5 + 5) % 5;
+  return pasaran[idx];
+}
+
+// ------------------------------
+// Hijriah Approximation
+// ------------------------------
+function gregToHijri(gDate) {
+  const jd = Math.floor((gDate.getTime() / 86400000) + 2440587.5);
+  const l = jd - 1948440 + 10632;
+  const n = Math.floor((l - 1) / 10631);
+  const l1 = l - 10631 * n + 354;
+  const j = (Math.floor((10985 - l1) / 5316)) * (Math.floor((50 * l1) / 17719))
+          + (Math.floor(l1 / 5670)) * (Math.floor((43 * l1) / 15238));
+  const l2 = l1 - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50))
+          - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
+  const m = Math.floor((24 * l2) / 709);
+  const d = l2 - Math.floor((709 * m) / 24);
+  const y = 30 * n + j - 30;
+  const hijriMonthNames = [
+    'Muharram','Safar','Rabiul Awal','Rabiul Akhir',
+    'Jumadil Awal','Jumadil Akhir','Rajab','Sya\'ban',
+    'Ramadhan','Syawal','Dzulqa\'dah','Dzulhijjah'
+  ];
+  return {day:d, month:m, monthName:hijriMonthNames[m-1], year:y};
+}
+
+// ------------------------------
+// Holidays
+// ------------------------------
+let holidays = {}; 
+function fallbackHolidays(year){
+  return {
+    [`${year}-01-01`]: {name:"Tahun Baru Masehi",holiday:true},
+    [`${year}-08-17`]: {name:"Hari Kemerdekaan RI",holiday:true},
+    [`${year}-12-25`]: {name:"Hari Raya Natal",holiday:true},
+  };
+}
+async function loadHolidays(year){
+  holidays = {...fallbackHolidays(year)};
+  try{
+    const res = await fetch(`https://api-harilibur.vercel.app/api?year=${year}`);
+    const data = await res.json();
+    data.forEach(d=>holidays[d.date] = {name:d.name, holiday:true});
+  }catch(e){console.warn("Gagal ambil API", e);}
+  if(year===2025){ Object.assign(holidays, patch2025); }
+  renderYear(year);
+}
+
+// Konversi angka Latin ke angka Arab
+function toArabicNumber(num) {
+  const arabic = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  return String(num).split('').map(d => arabic[d]).join('');
+}
+
+// ------------------------------
+// Render satu tahun (12 bulan)
+// ------------------------------
+function renderYear(year){
+  const container = document.getElementById('yearCalendar');
+  container.innerHTML = '';
+  
+  for(let month=0; month<12; month++){
+    const first = new Date(year, month, 1);
+    const startDay = first.getDay();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+
+    // Hijriah range untuk header
+    const h1 = gregToHijri(new Date(year, month, 1));
+    const h2 = gregToHijri(new Date(year, month, daysInMonth));
+    let hijriText = h1.monthName;
+    if(h1.month !== h2.month || h1.year !== h2.year){
+      hijriText = `${h1.monthName} – ${h2.monthName}`;
+    }
+    hijriText += ` ${h2.year} H`;
+
+    let html = `<div class="month-box">
+      <div class="month-header">${month+1}. ${monthsID[month]} ${year} / ${hijriText}</div>
+      <div class="grid">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(w=>`<div class="cell muted">${w}</div>`).join('')}`;
+    
+    // Kosong sebelum tanggal 1
+    for(let i=0;i<startDay;i++) html += `<div class="cell"></div>`;
+    
+    // Hari-hari
+    for(let d=1; d<=daysInMonth; d++){
+      const cur = new Date(year, month, d);
+      const dateStr = `${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+      const holidayData = holidays[dateStr];
+      let cls = "cell";
+      if(cur.getDay()===0) cls+=" sunday";
+      if(holidayData?.holiday) cls+=" holiday";
+      if(holidayData?.is_cuti) cls+=" cuti";
+      if(cur.toDateString() === new Date().toDateString()) cls+=" today";
+      const p = pasaranForDate(cur);
+      const h = gregToHijri(cur);
+      const arabNum = toArabicNumber(h.day);
+
+      html += `<div class="${cls}">
+        <div class="date-wrap">
+          <strong>${d}</strong>
+          <span class="arabic-num">${arabNum}</span>
+        </div>
+        <div class="muted">${p}</div>
+        ${holidayData? `<div style="font-size:9px;color:#900">${holidayData.name}</div>`:""}
+      </div>`;
+    }
+    html += `</div></div>`;
+    container.innerHTML += html;
+  }
+}
+
+document.getElementById("saveImage").onclick = function(){
+  html2canvas(document.getElementById("yearCalendar"), {
+  useCORS: true,
+  scrollX: 0,
+  scrollY: -window.scrollY,
+  windowWidth: document.getElementById("yearCalendar").scrollWidth,
+  windowHeight: document.getElementById("yearCalendar").scrollHeight
+}).then(canvas => {
+  let link = document.createElement("a");
+  link.download = "kalender.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+});
+};
+
+// ------------------------------
+// Init
+// ------------------------------
+const yearInput = document.getElementById('year');
+let curYear = new Date().getFullYear();
+yearInput.value = curYear;
+
+document.getElementById('prevYear').onclick = ()=>{yearInput.value=+yearInput.value-1;loadHolidays(+yearInput.value);}
+document.getElementById('nextYear').onclick = ()=>{yearInput.value=+yearInput.value+1;loadHolidays(+yearInput.value);}
+yearInput.onchange = ()=>loadHolidays(+yearInput.value);
+
+loadHolidays(curYear);
+</script>
+</body>
+</html>
